@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123" height="20" viewBox="0 0 123 20" role="img" aria-label="Written in Blood">
+  <title>Written in Blood</title>
+  <rect x=".5" y=".5" width="122" height="19" rx="5" fill="#171416" stroke="#483e43"/>
+  <g font-family="Verdana, DejaVu Sans, sans-serif" font-size="11">
+    <text x="8" y="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#faf4f1">Written in</text>
+    <path fill="#ff435d" transform="translate(73 10) scale(0.7695) translate(-73 -10)" d="M72.45 3.2a.64.64 0 0 1 1.1 0l3.76 6.4a5 5 0 1 1-8.62 0z"/>
+    <text x="80" y="14" textLength="35" lengthAdjust="spacingAndGlyphs" fill="#ff7587" font-weight="bold">Blood</text>
+  </g>
+</svg>

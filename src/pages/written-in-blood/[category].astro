@@ -1,0 +1,107 @@
+---
+import { render } from "astro:content";
+import Layout from "../../Layout.astro";
+import Entries from "../../Entries.astro";
+import { breadcrumbNode, collectionNode } from "../../jsonld";
+import { entriesOf } from "../../list";
+import { categoryPages, type CategoryPage, comparisons, directory, guides, href, guideIndex } from "../../site";
+import { lastUpdated } from "../../updated";
+
+export async function getStaticPaths() {
+  return (await categoryPages()).map(page => ({ params: { category: page.category.slug }, props: {page} }));
+}
+type Props = { page: CategoryPage };
+const { page } = Astro.props;
+const { category, content } = page;
+const { Content } = await render(content);
+const groups = category.subcategories;
+const promoted = category.slug === "apps-projects" ? ["graphics-and-games","interpreters-and-compilers"]
+  : category.slug === "editors-and-tooling" ? ["developer-tools","git-and-version-control"] : [];
+const relatedSections: Record<string,string> = {
+  "graphics-and-games":"Graphics and games", "interpreters-and-compilers":"Interpreters and compilers",
+  "developer-tools":"Developer tools","git-and-version-control":"Git and version control",
+};
+const updated = lastUpdated(...page.sources);
+---
+<Layout page={page} graph={[collectionNode(page, updated, entriesOf(category)), breadcrumbNode(page, [directory])]}>
+  <main id="main">
+    <header class="masthead">
+      <p class="trail"><a href={href(directory)}>Written in Blood</a> / {page.count} {category.slug === guideIndex ? "guides" : "resources"}</p>
+      <h1>{category.slug === guideIndex ? <>Getting <span class="mark">started</span></>
+        : category.slug === "official-resources" ? <><span class="mark">Official</span> resources</>
+        : page.heading}</h1>
+      <p class="lede">{page.description}</p>
+      {promoted.length>0 && <div class="actions">
+        {promoted.map(slug=><a id={slug} href={href(directory)+(slug==="git-and-version-control"?"developer-tools/#git-and-version-control":slug+"/")}>{relatedSections[slug]} →</a>)}
+      </div>}
+      {page.count > 40 && <div class="search" hidden>
+        <label for="filter">Filter {category.title.toLowerCase()}</label>
+        <input id="filter" type="search" placeholder="Search by project, owner or topic" />
+        <p class="status" role="status"></p>
+      </div>}
+      {category.slug === guideIndex && <div class="actions">
+        <a href={href(guides)}>All guides →</a>
+        <a href={href(comparisons)}>Compare languages →</a>
+      </div>}
+    </header>
+    <div class={groups.length ? "layout" : "content"}>
+      {groups.length > 0 && <nav aria-label="Subcategories">
+        <p class="label">In this category</p>
+        <ol>
+          {groups.map(g => <li><a href={`#${g.slug}`}>{g.title} <small>{g.entries.length}</small></a></li>)}
+          <li><a href="#questions">Questions</a></li>
+        </ol>
+      </nav>}
+      <div>
+        <Entries group={category} />
+        {groups.map(group => <section aria-labelledby={group.slug}>
+          <h2 id={group.slug}><a href={`#${group.slug}`}>{group.title}</a></h2>
+          <Entries group={group} />
+        </section>)}
+        <section class="prose" aria-labelledby="questions">
+          <h2 id="questions">Questions about {content.data.topic}</h2>
+          <Content />
+        </section>
+        <p class="band"><a href={href(directory)+"#categories"}>← All README sections</a></p>
+      </div>
+    </div>
+  </main>
+</Layout>
+<style>
+  .actions { margin-top:1.35rem }
+  nav small { margin-left:.4rem; color:var(--accent) }
+  section + section, .prose { margin-top:3rem }
+  h2 { margin-bottom:1.2rem }
+</style>
+<script>
+  const filter = document.querySelector<HTMLInputElement>("#filter");
+  if (filter) {
+    const groups = Array.from(document.querySelectorAll<HTMLElement>("main .entries"), list => {
+      const section = list.closest("section");
+      const link = section && document.querySelector<HTMLAnchorElement>(`nav a[href="#${section.getAttribute("aria-labelledby")}"]`);
+      return { section, link, items: Array.from(list.querySelectorAll<HTMLElement>("li[data-search]")) };
+    });
+    const status = filter.parentElement!.querySelector(".status")!;
+    function update(input: HTMLInputElement) {
+      const words = input.value.toLowerCase().trim().split(/\s+/);
+      let total = 0;
+      for (const {section,link,items} of groups) {
+        let count = 0;
+        for (const item of items) {
+          item.hidden = !words.every(word => item.dataset.search!.includes(word));
+          if (!item.hidden) count++;
+        }
+        total += count;
+        if (section) section.hidden = !count;
+        if (link) {
+          link.parentElement!.hidden = !count;
+          link.querySelector("small")!.textContent = String(count);
+        }
+      }
+      status.textContent = !words[0] ? "" : total ? `${total} ${total === 1 ? "match" : "matches"}` : "No matching resources.";
+    }
+    filter.parentElement!.hidden = false;
+    filter.addEventListener("input", () => update(filter));
+    update(filter);
+  }
+</script>

@@ -1,0 +1,169 @@
+---
+import Layout from "../Layout.astro";
+import BrowseModes from "./BrowseModes.astro";
+import Categories from "../Categories.astro";
+import { catalog, getPicks } from "../catalog";
+import { directoryMeta, topicInfo, typeLabels } from "../discovery";
+import type { Topic } from "../classify";
+import { pageNode, breadcrumbNode } from "../jsonld";
+import { byType, directory, explorer, href, number, projects, taskPages, topicPages, url } from "../site";
+import { lastUpdated } from "../updated";
+
+type Props = { topic?: Topic; byResource?: boolean };
+const { topic, byResource = false } = Astro.props;
+const page = topic ? topicPages.find(p => p.topic === topic)! : byResource ? byType : directory;
+const GroupHeading = page === directory ? "h2" : "h1";
+const subset = topic ? catalog.filter(x => x.topics.includes(topic)) : catalog;
+const picks = new Set(topic ? getPicks(topicInfo[topic].picks) : []);
+const initial = [...picks, ...subset.filter(x => !picks.has(x))].slice(0,40);
+const groups = Object.entries(typeLabels).map(([key,title]) => ({
+  key, title, count: subset.filter(x => x.type === key).length,
+})).filter(x => x.count);
+const related = topic ? taskPages.filter(x => x.task.topics.includes(topic)) : [];
+const links = byResource
+  ? groups.map(x => ({title:x.title, key:x.key, count:x.count, link:href(byType)+"?type="+x.key}))
+  : topicPages.map(p => ({title:p.heading, key:p.topic, count:catalog.filter(x=>x.topics.includes(p.topic)).length, link:href(p)}));
+links.unshift({title:byResource?"All types":"All topics", key:"", count:catalog.length, link:href(byResource?byType:directory)});
+const heading = topic ? page.heading : byResource ? "All types" : "All topics";
+const list = topic ? initial.map(item => ({ name:item.name, url:new URL(item.href,Astro.site).href }))
+  : (byResource ? links.slice(1).map(item=>({name:item.title,url:new URL(item.link,Astro.site).href}))
+  : topicPages.map(item=>({name:item.heading, url:url(item)})));
+const graph = {
+  ...pageNode("CollectionPage",page,lastUpdated(...page.sources)),
+  mainEntity: { "@type":"ItemList", itemListElement:list.map((item,i)=>({"@type":"ListItem",position:i+1,...item})) },
+};
+---
+<Layout page={page} graph={[graph, breadcrumbNode(page, page === directory ? [] : [directory])]}>
+  <main id="main">
+    <header class="masthead">
+      <div class="top">
+        {page === directory ? <h1>Written in <span class="mark">Blood</span></h1>
+          : <a class="brand" href={href(directory)}>Written in <span class="mark">Blood</span></a>}
+        <a class="all" href={href(explorer)}>All {number(projects.length)} repositories →</a>
+      </div>
+      <div class="controls">
+        <BrowseModes active={byResource ? "type" : "topic"} />
+        <form class="search" role="search" action={href(page)} hidden>
+          <label for="search">Search {topic ? page.heading.toLowerCase() : "the directory"}</label>
+          <input id="search" type="search" name="q" placeholder="Project, owner or keyword" />
+        </form>
+      </div>
+    </header>
+    <div class="browse" data-mode={byResource ? "type" : "topic"} data-topic={topic ?? ""} data-count={subset.length}
+         data-json={href(directory)+"search.json"} data-picks={JSON.stringify([...picks].map(x=>x.href))}>
+      <nav class="rail" aria-label={byResource ? "Resource types" : "Topics"}>
+        <p class="label">{byResource ? "Resource type" : "Topic"}</p>
+        <ol>
+          {links.map(({key,title,count,link}) => (
+            <li><a href={link} data-key={key} aria-current={key===(topic??"")?"page":undefined}>
+              <span>{title}</span><small>{number(count)}</small>
+            </a></li>
+          ))}
+        </ol>
+        <a class="sections" href="#categories">README sections ↓</a>
+      </nav>
+      <div class="resources">
+        <div class="summary">
+          <GroupHeading id="group-title">{heading}</GroupHeading>
+          <span id="matches" role="status">{number(subset.length)} resources</span>
+        </div>
+        {topic && <p class="intro">{page.description}</p>}
+        {related.length > 0 && <div class="related">{related.map(p=><a href={href(p)}>{p.heading} →</a>)}</div>}
+        <div class="directory-filters" hidden>
+          <label class="picker">{byResource?"Type":"Topic"}
+            <select id="group">{links.map(l=><option value={l.key} selected={l.key===(topic??"")} data-href={l.link}>{l.title} ({number(l.count)})</option>)}</select>
+          </label>
+          {byResource
+            ? <label>Topic<select id="topic-filter"><option value="" data-href={href(directory)}>All topics</option>{topicPages.map(p=><option value={p.topic} data-href={href(p)}>{p.heading}</option>)}</select></label>
+            : <div class="chips" role="group" aria-label="Filter by resource type">
+                <button data-type="" aria-pressed="true">All</button>
+                {groups.map(g=><button data-type={g.key} aria-pressed="false">{g.title}</button>)}
+              </div>}
+        </div>
+        <div id="results">
+          <ul>
+            {initial.map(item=><li><a href={item.href}>
+              <strong>{item.name}</strong>
+              <small>{directoryMeta(item)}</small>
+              <span>{item.description}</span>
+            </a></li>)}
+          </ul>
+          <p class="nothing" hidden></p>
+          <button type="button" class="button" hidden>Show more results</button>
+        </div>
+        <noscript>Showing the first {initial.length} results. Browse <a href="#categories">all README sections</a> or see <a href={href(explorer)}>the repository index</a>.</noscript>
+      </div>
+    </div>
+    <section class="band" id="categories">
+      <h2>README sections</h2>
+      <Categories />
+    </section>
+  </main>
+</Layout>
+<style>
+  .masthead { padding:clamp(2rem,4vw,3.8rem) 0 2rem }
+  .top, .controls, .summary, .directory-filters, .chips, .related { display:flex; align-items:center; flex-wrap:wrap }
+  .top, .controls, .summary { justify-content:space-between; gap:1.2rem }
+  .top h1, .brand { font-size:clamp(2.45rem,5.1vw,4.4rem) }
+  .brand { font-family:var(--display); line-height:1.09; text-transform:uppercase; letter-spacing:.005em; filter:url(#print); color:var(--ink) }
+  .brand:hover { text-decoration:none; color:var(--accent) }
+  .controls { margin-top:1.65rem }
+  .search { flex:1 1 18rem; max-width:32rem; min-width:0; margin:0 }
+  .search label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .search input { height:46px; padding:.7rem 1rem }
+  .all { font-size:.94rem }
+  .browse { display:grid; grid-template-columns:minmax(16rem,20rem) minmax(0,1fr); gap:clamp(2rem,5vw,5rem); margin-top:2.4rem; align-items:start }
+  .rail { position:sticky; top:1.4rem; max-height:calc(100vh - 2.8rem); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#423a3a transparent; padding-right:.6rem }
+  .rail p { margin:0 0 .85rem .9rem; font-size:1.05rem; color:var(--muted) }
+  ol { padding:0; list-style:none }
+  .rail a { display:flex; gap:.7rem; justify-content:space-between; align-items:center; line-height:1.35; color:#c9c7c5; padding:.68rem .8rem; border-left:3px solid transparent; font-size:.95rem }
+  .rail a[aria-current] { border-color:var(--red); background:#251316; color:#fff }
+  .rail a[aria-current] small { color:#ff687a }
+  .rail a:hover { background:#211b1b; text-decoration:none; color:var(--ink) }
+  .rail a:focus-visible { outline-offset:-2px }
+  .rail .sections { color:var(--accent); margin-top:.8rem }
+  .rail small { color:var(--muted); font-size:.85rem }
+  #group-title { font:400 clamp(2rem,3vw,2.7rem)/1.16 var(--display); text-transform:none; letter-spacing:0; filter:none }
+  .summary { gap:.4rem 1rem }
+  .summary span, .intro, .nothing { color:var(--muted); font-size:.93rem }
+  .intro { max-width:72ch; margin-top:.75rem }
+  .related { margin-top:.65rem; gap:.35rem 1.3rem; font-size:.92rem }
+  .directory-filters { margin:1.1rem 0 1.3rem; gap:.75rem }
+  .chips { gap:.4rem }
+  .chips button { font-size:.85rem; padding:.4rem .8rem; border:1px solid #3c3937; color:#cec9c8 }
+  .chips button:hover { color:#fff; border-color:#858182 }
+  .chips button[aria-pressed=true] { color:#101010; background:var(--ink); border-color:var(--ink) }
+  .directory-filters label { color:#c5c3c0; font-size:.9rem; max-width:100% }
+  select { display:block; margin-top:.3rem; max-width:100% }
+  .picker { display:none }
+  ul { list-style:none; padding:0; border-top:1px solid var(--rule) }
+  ul li { border-bottom:1px solid var(--rule) }
+  ul a { position:relative; display:block; padding:1.15rem 2rem 1.15rem 0; color:var(--ink); overflow-wrap:anywhere }
+  ul a::after { content:"→"; color:var(--accent); position:absolute; right:.3rem; top:1.15rem; font-size:1.2rem }
+  ul a[href^="https:"]::after { content:"↗" }
+  ul a:hover { text-decoration:none }
+  ul a:hover strong { color:var(--accent) }
+  strong { font-size:1.14rem; margin-right:1rem }
+  ul small { color:#b6b3b1; font-size:.85rem }
+  ul span { display:block; color:#dfddda; margin-top:.35rem; max-width:76ch; font-size:.94rem }
+  #results button, .nothing { margin-top:1.25rem }
+  #categories h2 { margin-bottom:1rem }
+  @media(max-width:58rem) {
+    .browse { grid-template-columns:minmax(0,1fr); margin-top:1.7rem }
+    .rail { position:static; max-height:none }
+    .browse:has(.directory-filters:not([hidden])) .rail { display:none }
+    .picker { display:block }
+  }
+  @media(max-width:40rem) {
+    .masthead { padding:1.7rem 0 1.4rem }
+    .search { max-width:100%; flex-basis:100% }
+    .controls { margin-top:1.2rem; gap:1rem }
+    .top h1, .brand { font-size:clamp(2.15rem,10vw,3.3rem) }
+    .directory-filters label, select { width:100% }
+    .chips button { padding:.34rem .65rem }
+    ul small { display:block; margin-top:.2rem }
+  }
+</style>
+<script>
+  import "../directory-search";
+</script>

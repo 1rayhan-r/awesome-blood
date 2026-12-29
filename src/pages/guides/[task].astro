@@ -1,0 +1,96 @@
+---
+import Layout from "../../Layout.astro";
+import { getPicks } from "../../catalog";
+import { breadcrumbNode, pageNode } from "../../jsonld";
+import { guides, href, taskPages, topicPages } from "../../site";
+import { lastUpdated } from "../../updated";
+
+export function getStaticPaths() {
+  return taskPages.map(page => ({ params: { task: page.task.slug }, props: { page } }));
+}
+
+type Props = { page: (typeof taskPages)[number] };
+const { page } = Astro.props;
+const { task } = page;
+const related = task.topics.map(slug => {
+  const topic = topicPages.find(item => item.topic === slug);
+  if (!topic) throw new Error(`${task.slug}: unknown topic ${slug}`);
+  return topic;
+});
+const sections = task.sections.map(({ heading, choices }) => ({
+  heading,
+  choices: choices.map(({ source, role, note }) => {
+    const [resource] = getPicks([source]);
+    if (!resource) throw new Error(`${task.slug}: missing resource ${source}`);
+    return { role, note, resource };
+  }),
+}));
+const collection = {
+  ...pageNode("CollectionPage", page, lastUpdated(...page.sources)),
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: sections.flatMap(section => section.choices).map(({ resource }, i) => ({
+      "@type": "ListItem", position: i + 1, name: resource.name, url: new URL(resource.href, Astro.site).href,
+    })),
+  },
+};
+---
+<Layout page={page} graph={[collection, breadcrumbNode(page, [guides])]}>
+  <main id="main">
+    <header class="masthead">
+      <nav class="trail" aria-label="Breadcrumb">
+        <a href={href(guides)}>Guides</a>
+        <span>/</span>
+        <a href={href(guides) + "#tasks"}>Tasks</a>
+      </nav>
+      <h1>{page.heading}</h1>
+      <p class="lede">{page.description}</p>
+    </header>
+    <div class="layout">
+      <nav aria-label="Related topics">
+        <p class="label">Related topics</p>
+        <ol>
+          {related.map(topic => <li><a href={href(topic)}>{topic.heading}</a></li>)}
+        </ol>
+      </nav>
+      <div>
+        {sections.map(section => (
+          <section>
+            <div class="band-title"><h2>{section.heading}</h2></div>
+            <ul>
+              {section.choices.map(({ role, note, resource }) => (
+                <li>
+                  <a href={resource.href}>
+                    <span class="role">{role}</span>
+                    <div>
+                      <h3>{resource.name} <span aria-hidden="true">→</span></h3>
+                      <p>{note}</p>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section class="exercise">
+          <h2>Try it</h2>
+          <p>{task.exercise}</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</Layout>
+<style>
+  section + section { margin-top:2.6rem }
+  ul { list-style:none; padding:0 }
+  ul li { border-top:1px solid var(--rule) }
+  ul a { display:grid; grid-template-columns:minmax(9rem,28%) 1fr; gap:1.5rem; padding:1.35rem 0; color:inherit; overflow-wrap:anywhere }
+  ul a:hover { text-decoration:none }
+  .role { color:var(--muted); font-size:.9rem; margin-top:.12rem }
+  h3 { font-weight:700 }
+  ul a:hover h3, h3 span { color:var(--accent) }
+  ul p { margin-top:.4rem; color:#c1bfbe; font-size:.95rem }
+  .exercise { padding:1.4rem 1.6rem; border-left:3px solid var(--accent); background:var(--field) }
+  .exercise p { margin-top:.6rem }
+  @media(max-width:38rem) { ul a { grid-template-columns:1fr; gap:.3rem } }
+</style>

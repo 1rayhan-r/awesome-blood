@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 390" width="500" height="390">
+  <title>Blood drop in sunglasses</title>
+  <defs>
+    <linearGradient id="red" x1=".2" y1=".05" x2=".8" y2=".97">
+      <stop stop-color="#ff5061"/><stop offset=".35" stop-color="#fb1e3c"/>
+      <stop offset=".68" stop-color="#d90f2e"/><stop offset=".93" stop-color="#80001b"/>
+      <stop offset="1" stop-color="#4f0013"/>
+    </linearGradient>
+    <radialGradient id="rim" cx=".49" cy=".64" r=".55" gradientTransform="matrix(1 0 0 .755 0 .16)">
+      <stop offset=".56" stop-color="#f51237" stop-opacity="0"/>
+      <stop offset=".91" stop-color="#f51237"/><stop offset="1" stop-color="#ff7183"/>
+    </radialGradient>
+    <linearGradient id="shade" x2=".15" y2="1">
+      <stop stop-color="#420616"/><stop offset=".45" stop-color="#140b11"/><stop offset="1" stop-color="#070609"/>
+    </linearGradient>
+    <linearGradient id="falloff" x1=".28" y1=".28" x2=".85" y2=".87">
+      <stop stop-color="black"/><stop offset=".75" stop-color="#eee"/>
+    </linearGradient>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="2.5" cy="2.5" r="1.7" fill="#24000c"/>
+    </pattern>
+    <pattern id="half" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="2.5" cy="2.5" r="1.4" fill="#e41a36"/>
+    </pattern>
+    <mask id="fade"><rect width="500" height="390" fill="url(#falloff)"/></mask>
+    <path id="body" d="M239 26Q248 10 259 26L355 181A124 124 0 1 1 143 181Z"/>
+    <clipPath id="inside"><use href="#body"/></clipPath>
+    <path id="spark" d="M0-32C2-7 5-4 24 0 5 3 3 8 0 32-3 8-5 3-24 0-5-4-2-7 0-32"/>
+    <g id="fleck">
+      <path d="M0-28C-6-12-15 0-15 9a15 15 0 1 0 30 0C15 0 6-12 0-28" fill="url(#red)" stroke="#ff2444" stroke-width="1.5"/>
+      <path d="M-10 8q-2-4 7-17-2 7-3 15-2 6-4 2" fill="#ffb5bd"/>
+    </g>
+    <g id="lens">
+      <path d="M-123-22Q-71-25-16-18C-17 42-31 50-78 48Q-121 47-123-22" fill="url(#shade)" stroke="#360912" stroke-width="2"/>
+      <path d="M-123-22Q-71-25-16-18C-50-17-91-21-120-17Q-120 3-114 21Q-122 5-123-22" fill="#fe3652"/>
+      <path d="M-80-17h19l-41 51q-6-6-8-14zm28 1 8 1-47 57-6-3z" fill="#f3f2ef"/>
+      <path d="M-99 39Q-48 54-30 30Q-45 60-99 39" fill="#bd1934"/>
+    </g>
+  </defs>
+  <!-- Ink, spray and the shadow underneath the drop -->
+  <ellipse cx="250" cy="368" rx="131" ry="12" fill="url(#half)" opacity=".34"/>
+  <ellipse cx="250" cy="367" rx="84" ry="4" fill="#bb0922" opacity=".62"/>
+  <g fill="#e51b39">
+    <use href="#spark" transform="translate(101 117) scale(.8)"/>
+    <use href="#spark" transform="translate(419 240) scale(.58)"/>
+    <use href="#spark" transform="translate(333 43) scale(.32)"/>
+    <circle cx="122" cy="84" r="3"/><circle cx="145" cy="128" r="4"/>
+    <circle cx="69" cy="263" r="3"/><circle cx="127" cy="344" r="2"/>
+    <circle cx="419" cy="87" r="4"/><circle cx="387" cy="151" r="2.5"/>
+    <circle cx="400" cy="307" r="3"/><circle cx="85" cy="180" r="2"/>
+  </g>
+  <use href="#fleck" transform="translate(355 91) rotate(34) scale(.79)"/>
+  <use href="#fleck" transform="translate(100 307) rotate(-32) scale(.58)"/>
+  <g transform="rotate(-6 249 212)">
+    <use href="#body" fill="url(#red)"/>
+    <g clip-path="url(#inside)">
+      <path d="M247 14C243 59 327 152 310 249Q291 358 118 296L150 380H414V23Z" fill="#98031f" opacity=".43"/>
+      <path d="M291 96Q417 322 203 338L244 378 416 332 404 143Z" fill="#4a0014" opacity=".8"/>
+      <rect width="500" height="390" fill="url(#dots)" mask="url(#fade)"/>
+      <path d="M100 185 178 215 344 192 394 230Q307 295 254 234Q205 334 120 249Z" fill="#5a0015" opacity=".57"/>
+      <use href="#body" fill="url(#rim)" opacity=".48"/>
+      <path d="M145 260C159 304 196 341 270 339Q164 357 145 260" fill="#ff6076"/>
+    </g>
+    <use href="#body" fill="none" stroke="#fd2443" stroke-width="3"/>
+    <path d="M236 47 175 162Q160 163 174 145Z" fill="#ff8995"/>
+    <path d="M226 81 193 149Q186 159 181 151Q177 147 191 131Z" fill="#fff1e9"/>
+    <path d="M263 45 329 149Q321 158 306 132Z" fill="#ff4559"/>
+    <path d="M193 271Q247 305 298 268C270 308 217 316 193 271" fill="#31000d"/>
+    <path d="M193 274Q209 282 221 281L211 299Z" fill="#ffede8"/>
+    <!-- Black acetate frames with the characteristic double reflection -->
+    <g transform="translate(249 191) rotate(2)">
+      <path d="M-153-37Q-83-47-21-37Q0-34 21-37Q83-47 153-37L150-11Q141-9 138 6C129 54 116 65 64 64C21 63 13 40 7 11Q0-5-7 11C-13 40-21 63-64 64C-116 65-129 54-138 6Q-141-9-150-11Z" fill="#070609" stroke="#f42240" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M-145-33Q-73-41-21-31Q-86-36-145-33M15-31Q73-41 145-33Q86-36 15-31" fill="#ff6574"/>
+      <path d="M-145-25h10l-2 4h-7zm290 0h-10l2 4h7z" fill="#f3f2ef"/>
+      <use href="#lens"/>
+      <path d="M123-22Q71-25 16-18C17 42 31 50 78 48Q121 47 123-22" fill="url(#shade)" stroke="#360912" stroke-width="2"/>
+      <path d="M123-22Q71-25 16-18C50-17 91-21 120-17Q120 3 114 21Q122 5 123-22" fill="#fe3652"/>
+      <path d="M60-17h19L37 35Q31 30 29 22zm28-1h8L47 42l-6-3z" fill="#f3f2ef"/>
+      <path d="M99 39Q48 54 30 30Q45 60 99 39" fill="#bd1934"/>
+    </g>
+  </g>
+  <g fill="#f8eeea">
+    <use href="#spark" transform="translate(372 145) scale(1.05)"/>
+    <use href="#spark" transform="translate(137 248) scale(.65)"/>
+    <use href="#spark" transform="translate(142 110) scale(.29)"/>
+    <use href="#spark" transform="translate(383 269) scale(.32)"/>
+  </g>
+</svg>

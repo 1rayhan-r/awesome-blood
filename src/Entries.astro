@@ -1,0 +1,41 @@
+---
+import { type Group, repositoryKey } from "./list";
+import { data, entryHref, number, publicSite } from "./site";
+type Props = { group: Pick<Group, "entries"> & { introHtml?: string } };
+const { group } = Astro.props;
+---
+{group.introHtml && <div class="intro" set:html={group.introHtml} />}
+{group.entries.length > 0 && (
+  <ul class="entries">
+    {group.entries.map(entry => {
+      const key = repositoryKey(entry);
+      const local = entry.url.startsWith(publicSite);
+      const repo = key ? data.repos[key] : undefined;
+      return (
+        <li data-search={entry.searchText}>
+          <div class="item">
+            <a class="name" href={entryHref(entry)}>{entry.name}<span aria-hidden="true">{key || local ? "→" : "↗"}</span></a>
+            {!local && <span class="source">{entry.source}</span>}
+            {repo && <span class="stars" aria-label={`${number(repo.stars)} stars`}><i aria-hidden="true">★</i> {number(repo.stars)}</span>}
+          </div>
+          {entry.descriptionHtml ? <p set:html={entry.descriptionHtml} /> : <p>{entry.description}</p>}
+        </li>
+      );
+    })}
+  </ul>
+)}
+<style>
+  .entries { list-style:none; padding:0; border-top:1px solid var(--rule) }
+  li { border-bottom:1px solid var(--rule); padding:1.25rem 0; position:relative }
+  .item { display:flex; flex-wrap:wrap; gap:.3rem 1rem; align-items:baseline }
+  .name { color:var(--ink); font-size:1.12rem; font-weight:700; overflow-wrap:anywhere }
+  .name::after { position:absolute; inset:0; content:"" }
+  .name:hover { text-decoration:none; color:var(--accent) }
+  .name span { color:var(--accent); margin-left:.55em; font-weight:400 }
+  .source, .stars { color:var(--soft); font-size:.86rem; overflow-wrap:anywhere }
+  .stars { margin-left:auto; color:#bdb9b7; white-space:nowrap }
+  i { font-style:normal; color:var(--red) }
+  p, .intro { color:#b1adaa; margin-top:.4rem; max-width:76ch; font-size:.96rem }
+  .intro { margin-bottom:1.4rem }
+  p :global(a) { position:relative }
+</style>

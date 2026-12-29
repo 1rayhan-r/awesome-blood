@@ -1,0 +1,110 @@
+---
+import Layout from "../../../Layout.astro";
+import Entries from "../../../Entries.astro";
+import Copy from "../../../components/Copy.astro";
+import { breadcrumbNode, pageNode } from "../../../jsonld";
+import { articles, byType, categoryPages, data, date, directory, explorer, href, number, type Page, type Project, projects, stats, taskPages, topicPages, url } from "../../../site";
+import { byRepository } from "../../../catalog";
+import { repositoryKey } from "../../../list";
+import { relatedProjects } from "../../../related";
+
+export async function getStaticPaths() {
+  const mentions = new Map<string, Page[]>();
+  const add = (key: string, page: Page) => {
+    const pages = mentions.get(key) ?? [];
+    if (!pages.includes(page)) pages.push(page);
+    mentions.set(key, pages);
+  };
+  for (const article of await articles()) {
+    for (const resource of article.resources) {
+      const key = repositoryKey(resource);
+      if (key) add(key, article);
+    }
+  }
+  for (const task of taskPages) {
+    for (const section of task.task.sections) {
+      for (const choice of section.choices) add(choice.source, task);
+    }
+  }
+  return projects.map(page => {
+    const [author, project] = page.key.split("/");
+    return { params:{author, project}, props:{page, guides:mentions.get(page.key) ?? []} };
+  });
+}
+type Props = {page:Project; guides:Page[]};
+const {page, guides} = Astro.props;
+const {key, entry, category, group} = page;
+const groupSlug = category?.subcategories.find(g => g.title === group)?.slug;
+const parent = category ? (await categoryPages()).find(c => c.category.slug === category.slug)! : explorer;
+const repo = data.repos[key];
+const item = byRepository.get(key)!;
+const topics = topicPages.filter(p=>item.topics.includes(p.topic));
+const source = "https://github.com/" + key;
+const related = relatedProjects(page);
+const info = { ...pageNode("WebPage",page), mainEntity: {
+  "@type":"SoftwareSourceCode", name:page.heading, codeRepository:source, url:url(page), description:page.description,
+  programmingLanguage: repo?.source?.files ? "Blood" : undefined,
+} };
+const facts = [
+  ["Stars",repo && number(repo.stars)], ["Forks",repo && number(repo.forks)],
+  ["Blood files",repo?.source && number(repo.source.files)], ["Blood lines", repo?.source && number(repo.source.lines)],
+  ["License",repo?.license], ["Last push",repo && date(repo.pushed)],
+];
+---
+<Layout page={page} graph={[info,breadcrumbNode(page,[directory,parent])]}>
+  <main id="main">
+    <header class="masthead">
+      <p class="trail"><a href={href(directory)}>Written in Blood</a> / <a href={href(parent)}>{category?.title ?? "All repositories"}</a>{groupSlug && <> / <a href={href(parent)+"#"+groupSlug}>{group}</a></>}</p>
+      <h1>{entry.name}</h1>
+      {category ? <p class="lede" set:html={entry.descriptionHtml} /> : <p class="lede">{entry.description}</p>}
+      <nav class="browse" aria-label="Related resources">
+        {item.type!=="Other" && <a href={href(byType)+"?type="+item.type}>{item.type}</a>}
+        {topics.map(p=><a href={href(p)}>{p.heading}</a>)}
+      </nav>
+      {repo?.archived && <p class="status">Archived on GitHub.</p>}
+      <div class="actions">
+        <a class="button primary" href={source}>View on GitHub ↗</a>
+        <a href={source + "#readme"}>README ↗</a>
+        <a href={source + "/issues"}>Issues ↗</a>
+      </div>
+    </header>
+    <div class="columns">
+      <section>
+        <h2>{key}</h2>
+        <h3>Clone the repository</h3>
+        <Copy text={`git clone ${source}.git`} />
+        {guides.length>0 && <section class="band">
+          <h2>Guides featuring {entry.name}</h2>
+          {guides.map(guide=><p><a href={href(guide)}>{guide.heading} →</a></p>)}
+        </section>}
+        {repo?.topics.length > 0 && <p class="topics">{repo.topics.map(topic => <a href={`https://github.com/topics/${topic}`}>#{topic}</a>)}</p>}
+        {related.length > 0 && <section class="band">
+          <h2>{category ? "More in " + category.title : "Related projects"}</h2>
+          <Entries group={{entries:related}} />
+        </section>}
+      </section>
+      <aside>
+        <h2>Repository stats</h2>
+        {repo ? <dl>{facts.map(([name,value]) => value && <div><dt>{name}</dt><dd>{value}</dd></div>)}</dl> : <p>No snapshot available.</p>}
+        {repo && <p class="status">Checked {date(repo.observed)}</p>}
+        {repo?.source && <p class="status"><a href={source + "/tree/" + repo.source.commit}>Counted revision {repo.source.commit.slice(0, 8)} ↗</a></p>}
+        <p><a href={href(stats)}>All project stats →</a></p>
+      </aside>
+    </div>
+  </main>
+</Layout>
+<style>
+  .browse { display:flex; flex-wrap:wrap; gap:.45rem 1.2rem; margin-top:1rem; font-size:.92rem }
+  .browse:empty { display:none }
+  .actions { margin-top:1.7rem }
+  .columns { display:grid; grid-template-columns:minmax(0,2fr) minmax(17rem,1fr); gap:clamp(2rem,7vw,7rem); margin-top:2.5rem }
+  h2 { margin-bottom:1rem; overflow-wrap:anywhere }
+  h3 { margin:2rem 0 .7rem; font-size:1rem }
+  .lede { overflow-wrap:anywhere }
+  .topics { display:flex; flex-wrap:wrap; gap:.4rem 1rem; font-size:.9rem; margin-top:1.25rem }
+  .topics a { overflow-wrap:anywhere }
+  dl div { display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--rule); padding:.75rem 0 }
+  dt { color:var(--muted) }
+  aside p { margin-top:1rem }
+  @media(max-width:48rem){.columns {grid-template-columns:1fr} aside {grid-row:1}}
+</style>

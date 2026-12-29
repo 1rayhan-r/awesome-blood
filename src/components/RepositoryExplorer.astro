@@ -1,0 +1,308 @@
+---
+import Layout from "../Layout.astro";
+import { catalog } from "../catalog";
+import { topics } from "../classify";
+import { breadcrumbNode, pageNode } from "../jsonld";
+import { byStars, pageSize, repositoryPagePath } from "../repository-pages";
+import { directory, explorer, href, number, stats, type Page } from "../site";
+import { lastUpdated } from "../updated";
+
+type Props = { page: Page; current: number };
+const { page, current } = Astro.props;
+const repositories = catalog.filter(item => item.repo).sort(byStars);
+const totalPages = Math.ceil(repositories.length / pageSize);
+const start = (current - 1) * pageSize;
+const initial = repositories.slice(start, start + pageSize);
+const root = href(explorer);
+const previous = current > 1 ? repositoryPagePath(root, current - 1) : undefined;
+const next = current < totalPages ? repositoryPagePath(root, current + 1) : undefined;
+const licenses = [...new Set(repositories.flatMap(item => item.license ? [item.license] : []))].sort();
+const filters = [
+  ["type", "Type", ["App", "Example", "Framework", "Game", "Guide", "Library", "Tool", "Other"]],
+  ["topic", "Topic", Object.keys(topics)],
+  ["platform", "Platform", ["Android", "iOS", "Linux", "macOS", "Web", "Windows"]],
+  ["target", "Target", ["Native", "WebAssembly"]],
+  ["license", "License", licenses],
+] as const;
+const topicNames: Record<string, string> = topics;
+const collection = {
+  ...pageNode("CollectionPage", page, lastUpdated(...page.sources)),
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: repositories.length,
+    itemListElement: initial.map((item, index) => ({
+      "@type": "ListItem", position: start + index + 1,
+      name: item.name, url: new URL(item.href, Astro.site).href,
+    })),
+  },
+};
+const graph = [collection, breadcrumbNode(page, current > 1 ? [directory, explorer] : [directory])];
+---
+<Layout page={page} graph={graph}>
+  <main id="main">
+    <header class="masthead">
+      <p class="trail"><a href={href(directory)}>Written in Blood</a> / <a href={href(stats)}>Project stats</a></p>
+      <h1>All <span class="mark">repositories</span></h1>
+      <p class="lede">Search {number(repositories.length)} GitHub repositories, including experiments and projects outside the curated list.</p>
+    </header>
+    <noscript><p class="lede">Enable JavaScript to filter repositories or <a href={href(stats)}>browse the full table</a>.</p></noscript>
+    <form class="search" role="search" aria-label="Repositories" data-index={href(directory) + "search.json"} hidden>
+      <div class="toolbar">
+        <label for="q">Search repositories</label>
+        <button type="reset">Clear filters</button>
+      </div>
+      <input id="q" name="q" type="search" placeholder="Name, owner or keyword" autocomplete="off" />
+      <div class="facets">
+        {filters.map(([name, label, options]) => (
+          <label>{label}
+            <select name={name}>
+              <option value="">All</option>
+              {options.map(value => <option value={value}>{name === "topic" ? topicNames[value] : value}</option>)}
+              {name !== "type" && <option value="unknown">Unknown</option>}
+            </select>
+          </label>
+        ))}
+        <label>Activity
+          <select name="activity">
+            <option value="">All</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="older">Over 90 days</option>
+            <option value="archived">Archived</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
+      </div>
+      <div class="toolbar summary">
+        <p id="count" role="status" tabindex="-1">{number(start+1)}–{number(start+initial.length)} of {number(repositories.length)} repositories</p>
+        <label>Sort by
+          <select name="sort">
+            <option value="stars">Most stars</option>
+            <option value="updated">Last updated</option>
+            <option value="name">Name A–Z</option>
+            <option value="lines">Lines of Blood</option>
+          </select>
+        </label>
+      </div>
+    </form>
+    <p id="error" role="alert" hidden>Couldn’t load filters. <a href={href(page)}>Try again</a> or <a href={href(stats)}>browse the full table</a>.</p>
+    <ul id="results" aria-label="Repositories">
+      {initial.map(item => (
+        <li><a href={item.href}>
+          <strong>{item.name}</strong>
+          <small>{item.stars != null && `★ ${number(item.stars)}`}</small>
+          <span class="description">{item.description}</span>
+        </a></li>
+      ))}
+    </ul>
+    <template id="result">
+      <li><a>
+        <strong></strong>
+        <small></small>
+        <span class="description"></span>
+      </a></li>
+    </template>
+    <nav id="pager" aria-label="Repository pages" data-root={root} hidden={totalPages < 2}>
+      <a class="button" id="prev" rel="prev" href={previous} aria-disabled={!previous || undefined}>Previous</a>
+      <span>Page {current} of {totalPages}</span>
+      <a class="button" id="next" rel="next" href={next} aria-disabled={!next || undefined}>Next</a>
+    </nav>
+  </main>
+</Layout>
+<style>
+  .search { max-width:none; margin:1.5rem 0 0 }
+  .toolbar, nav { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap }
+  .toolbar label { margin:0 }
+  button[type=reset] { color:var(--accent); min-height:44px; font-size:.93rem }
+  button[type=reset]:hover { text-decoration:underline }
+  .facets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1rem; margin-top:1rem }
+  label { color:var(--muted); font-size:.89rem }
+  select { padding-block:.55rem; padding-inline-start:.55rem; color:var(--ink); min-height:44px; text-overflow:ellipsis }
+  .facets select { width:100%; display:block; margin-top:.3rem }
+  .summary { border-bottom:1px solid var(--rule); padding:1rem 0 }
+  .summary select { margin-left:.5rem }
+  ul { list-style:none; padding:0 }
+  li { border-bottom:1px solid var(--rule) }
+  li a { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:.25rem 1rem; padding:1rem 0; color:var(--ink); overflow-wrap:anywhere }
+  li a:hover { text-decoration:none }
+  li a:is(:hover, :focus-visible) strong { color:var(--accent) }
+  strong { font-size:1.14rem; line-height:1.4 }
+  small { color:var(--muted); font-size:.85rem; white-space:nowrap }
+  .description { grid-column:1 / -1; color:#dfddda; font-size:.94rem; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+  nav { padding-top:1.5rem }
+  nav a[aria-disabled] { opacity:.45; pointer-events:none }
+  @media (max-width:70rem) { .facets { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+  @media (max-width:42rem) {
+    .facets { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem }
+    li a { gap:.3rem .6rem }
+    nav { font-size:.9rem }
+    .button { padding:0 .6rem }
+  }
+</style>
+<script>
+  import type { Resource } from "../catalog";
+  import { byName, byStars, pageSize, repositoryPagePath } from "../repository-pages";
+
+  const form = document.querySelector<HTMLFormElement>("form.search")!;
+  const input = form.querySelector("input")!;
+  const controls = [...form.querySelectorAll("select")];
+  const count = document.getElementById("count")!;
+  const list = document.getElementById("results")!;
+  const template = document.querySelector<HTMLTemplateElement>("#result")!;
+  const pager = document.getElementById("pager")!;
+  const prev = pager.querySelector<HTMLAnchorElement>("#prev")!;
+  const next = pager.querySelector<HTMLAnchorElement>("#next")!;
+  const root = pager.dataset.root!;
+  const topicOptions = form.querySelectorAll<HTMLOptionElement>('[name="topic"] option');
+  const topicNames = new Map(Array.from(topicOptions, o => [o.value, o.text] as const));
+  const format = (n: number) => n.toLocaleString("en-US");
+  let page = 1;
+
+  function restore() {
+    const params = new URLSearchParams(location.search);
+    input.value = params.get("q") || "";
+    for (const select of controls) {
+      const value = params.get(select.name)?.toLowerCase();
+      select.value = [...select.options].find(o => o.value.toLowerCase() === value)?.value ?? select.options[0].value;
+    }
+    const fromPath = location.pathname.slice(root.length).match(/^page\/(\d+)\/?$/)?.[1];
+    page = Math.max(1, parseInt(params.get("page") || fromPath || "1", 10) || 1);
+  }
+
+  function pageUrl(n: number) {
+    const url = new URL(location.href);
+    url.pathname = repositoryPagePath(root, n);
+    const params = url.searchParams;
+    if (input.value.trim()) params.set("q", input.value.trim());
+    else params.delete("q");
+    for (const field of controls) {
+      if (field.selectedIndex > 0) params.set(field.name, field.value);
+      else params.delete(field.name);
+    }
+    params.delete("page");
+    return url;
+  }
+
+  function updateLink(link: HTMLAnchorElement, n: number, pages: number) {
+    if (n < 1 || n > pages) {
+      link.removeAttribute("href");
+      link.setAttribute("aria-disabled", "true");
+    } else {
+      link.href = pageUrl(n).href;
+      link.removeAttribute("aria-disabled");
+    }
+  }
+
+  function row(item: Resource, sort: string) {
+    const el = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+    el.querySelector("a")!.href = item.href;
+    el.querySelector("strong")!.textContent = item.name;
+    el.querySelector(".description")!.textContent = item.description;
+    const metric = el.querySelector("small")!;
+    if (sort === "updated") metric.textContent = item.pushed?.slice(0, 10) ?? "";
+    else if (sort === "lines") metric.textContent = item.lines == null ? "" : format(item.lines) + " lines";
+    else if (item.stars != null) metric.textContent = "★ " + format(item.stars);
+    return el;
+  }
+
+  function matches(value: string, options: string[]) {
+    return !value || (value === "unknown" ? !options.length : options.includes(value));
+  }
+
+  function matchesActivity(value: string, pushed: number, archived?: boolean) {
+    if (!value) return true;
+    if (value === "archived") return archived === true;
+    if (value === "unknown") return !pushed;
+    if (!pushed) return false;
+    const age = (Date.now() - pushed) / 86400000;
+    return value === "older" ? age > 90 : age <= Number(value);
+  }
+
+  function initialize(resources: Resource[]) {
+    const index = resources.filter(item => item.repo).map(item => ({
+      item,
+      pushed: Date.parse(item.pushed || "") || 0,
+      text: [item.name, item.repo, item.description, item.label, item.group, item.type,
+        ...item.topics.map(t => topicNames.get(t)), ...item.platforms, ...item.targets, item.license].join(" ").toLowerCase(),
+    }));
+    function render(push = false) {
+      const words = input.value.toLowerCase().trim().split(/\s+/);
+      const {type, topic, platform, target, license, activity, sort} = Object.fromEntries(controls.map(c => [c.name, c.value]));
+      const results = index.filter(({item, pushed, text}) => {
+        if (type && item.type !== type) return false;
+        if (license && (item.license || "unknown") !== license) return false;
+        if (!matches(topic, item.topics) || !matches(platform, item.platforms) || !matches(target, item.targets)) return false;
+        if (!matchesActivity(activity, pushed, item.archived)) return false;
+        return words.every(word => text.includes(word));
+      });
+      results.sort((a,b) => {
+        if (sort === "stars") return byStars(a.item, b.item);
+        const order = sort === "updated" ? b.pushed - a.pushed :
+          sort === "lines" ? (b.item.lines ?? -1) - (a.item.lines ?? -1) : 0;
+        return order || byName(a.item, b.item);
+      });
+      const pages = Math.ceil(results.length / pageSize);
+      page = Math.min(page, pages || 1);
+      const start = (page - 1) * pageSize;
+      const visible = results.slice(start, start + pageSize);
+      count.textContent = results.length
+        ? format(start + 1) + "–" + format(start + visible.length) + " of " + format(results.length) + (results.length === 1 ? " repository" : " repositories")
+        : "No matching repositories. Try a broader search or clear filters.";
+      list.replaceChildren(...visible.map(({item}) => row(item, sort)));
+      pager.hidden = pages < 2;
+      pager.querySelector("span")!.textContent = "Page " + page + " of " + pages;
+      updateLink(prev, page - 1, pages);
+      updateLink(next, page + 1, pages);
+      const url = pageUrl(page);
+      if (push) history.pushState(null, "", url);
+      else if (url.href !== location.href) history.replaceState(null, "", url);
+    }
+    function filter() {
+      page = 1;
+      render();
+    }
+    function move(event: MouseEvent, delta: number) {
+      // Only filtered views need in-place navigation. A plain link can load
+      // the next static page directly, including its title and canonical URL.
+      if (!location.search || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.currentTarget as HTMLAnchorElement).hasAttribute("href")) return;
+      event.preventDefault();
+      page += delta;
+      render(true);
+      count.focus({preventScroll:true});
+      count.scrollIntoView();
+    }
+    prev.onclick = event => move(event, -1);
+    next.onclick = event => move(event, 1);
+    form.oninput = filter;
+    form.onreset = () => {
+      requestAnimationFrame(filter);
+      input.focus();
+    };
+    window.addEventListener("popstate", () => { restore(); render(); });
+    render();
+  }
+
+  restore();
+  form.onsubmit = event => event.preventDefault();
+  form.hidden = false;
+  // Browsing the static pages costs no search-index download.
+  async function loadFilters() {
+    form.oninput = form.onreset = null;
+    count.textContent = "Filtering repositories…";
+    try {
+      const response = await fetch(form.dataset.index!);
+      if (!response.ok) throw new Error("Missing repository index");
+      initialize(await response.json());
+    } catch {
+      form.hidden = true;
+      document.getElementById("error")!.hidden = false;
+    }
+  }
+  if (location.search) loadFilters();
+  else form.oninput = form.onreset = () => {
+    page = 1;
+    loadFilters();
+  };
+</script>

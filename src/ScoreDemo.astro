@@ -1,0 +1,71 @@
+---
+import { base } from "./site";
+---
+
+<div class="score" data-module={`${base}examples/score.wasm`} hidden>
+  <div class="line">
+    <label for="hits">Hits <span id="hit-count"></span></label>
+    <output for="hits"></output>
+  </div>
+  <input id="hits" type="range" min="0" max="10" value="4" step="1" />
+  <p>Drag the slider or use the arrow keys. The fifth hit unlocks a bonus.</p>
+</div>
+
+<script>
+  const demo = document.querySelector<HTMLElement>(".score[data-module]");
+  if (demo) {
+    try {
+      const response = await fetch(demo.dataset.module!);
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
+      const { points, __wasm_call_ctors } = instance.exports;
+      if (typeof __wasm_call_ctors === "function") __wasm_call_ctors();
+      if (typeof points !== "function") throw new Error("Missing points export");
+      const slider = demo.querySelector("input")!;
+      const label = demo.querySelector("#hit-count")!;
+      const score = demo.querySelector("output")!;
+      const update = () => {
+        label.textContent = slider.value;
+        score.value = `${points(slider.valueAsNumber)} points`;
+      };
+      slider.addEventListener("input", update);
+      update();
+      demo.hidden = false;
+    } catch {
+      // The guide includes the source and expected output without WebAssembly.
+      demo.hidden = true;
+    }
+  }
+</script>
+
+<style>
+  .score {
+    max-width: 42rem;
+    margin-bottom: 2rem;
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    background: var(--field);
+  }
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  output {
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+  input {
+    display: block;
+    margin: 0.8rem 0;
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  p {
+    margin: 0;
+    font-size: 0.925rem;
+    color: var(--muted);
+  }
+</style>

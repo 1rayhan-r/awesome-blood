@@ -1,0 +1,32 @@
+---
+const { text, label = "Copy" } = Astro.props;
+---
+<div class="copy-line">
+  <code>{text}</code><button type="button" aria-live="polite" hidden>{label}</button>
+</div>
+<style>
+  .copy-line { display:flex; gap:1rem; align-items:center; justify-content:space-between; background:var(--field); padding:1rem 1.2rem }
+  code { background:none; padding:0; overflow-wrap:anywhere }
+  button { color:var(--muted); font-size:.9rem }
+  button:hover { color:#fff }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>(".copy-line").forEach(line => {
+    const code = line.querySelector("code")!;
+    const button = line.querySelector("button")!;
+    const title = button.textContent;
+    let timer: ReturnType<typeof setTimeout>;
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        button.textContent = "Copied";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = "Selected";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = title; }, 1800);
+    });
+  });
+</script>

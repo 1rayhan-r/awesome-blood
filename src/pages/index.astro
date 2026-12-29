@@ -1,0 +1,90 @@
+---
+import Categories from "../Categories.astro";
+import ArticleList from "../components/ArticleList.astro";
+import Questions from "../components/Questions.astro";
+import Layout from "../Layout.astro";
+import { pageNode } from "../jsonld";
+import { articles, base, byType, comparisons, directory, explorer, guides, home, href, number, projects, topicPages } from "../site";
+import { lastUpdated } from "../updated";
+
+const library = await articles();
+const featured = ["vscode", "ownership", "compiler-errors", "webassembly"].map(id =>
+  library.find(item => item.content.id === id)!
+);
+---
+<Layout page={home} graph={[pageNode("WebPage", home, lastUpdated(...home.sources))]}>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1>Awesome <span class="mark">Blood</span></h1>
+        <p>Handpicked <span class="together"><a class="stamp" href={href(directory)+"libraries/"}>libraries</a>,</span> <a class="stamp" href={href(byType)+"?type=Tool"}>tools</a> and <a class="stamp" href={href(guides)}>guides</a> for the Blood programming language.</p>
+        <div class="actions">
+          <a class="button primary" href={href(directory)}>Browse the list <span aria-hidden="true">→</span></a>
+          <a class="button" href={base+"playground/"}>
+            <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 13 8 1 15Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+            Try Blood
+          </a>
+        </div>
+      </div>
+      <img src={base+"drop.svg"} width="500" height="390" alt="" fetchpriority="high" />
+    </section>
+    <section class="directory">
+      <div>
+        <h2>Written in <span class="mark">Blood</span></h2>
+        <p>Browse {topicPages.length} topics or explore <a href={href(explorer)}>{number(projects.length)} GitHub repositories</a>.</p>
+        <div class="ways"><a href={href(directory)}>Browse by topic →</a>
+          <a href={href(byType)}>Browse by type →</a>
+          <a href={href(guides)}>Guides by task →</a></div>
+      </div>
+      <Categories mainOnly />
+    </section>
+    <section class="band">
+      <div class="band-title">
+        <h2><a href={href(guides)}>Guides</a></h2>
+        <a href={href(guides)}>All guides →</a>
+      </div>
+      <ArticleList items={featured} />
+    </section>
+    <section class="band">
+      <div class="band-title">
+        <h2><a href={href(comparisons)}>Compare Blood</a></h2>
+        <a href={href(comparisons)}>All comparisons →</a>
+      </div>
+      <ArticleList items={library.filter(item => item.content.collection === "comparisons")} />
+    </section>
+    <section class="band">
+      <Questions />
+    </section>
+  </main>
+</Layout>
+<style>
+  .hero { display:grid; grid-template-columns: 58% 42%; align-items:center; padding:clamp(38px,4.2vw,65px) 0 }
+  h1 { font-size:min(7.7vw,100px); white-space:nowrap; text-wrap:nowrap }
+  .hero p { margin:1.75rem 0 2.2rem; font-size:clamp(1rem,1.3vw,1.15rem); line-height:1.85; max-width:46ch; text-wrap:balance }
+  .hero img { width:100%; height:auto; display:block }
+  .hero .button.primary { color:#fff; background:var(--red); border-color:var(--red) }
+  .hero .button.primary:hover { background:color-mix(in srgb,var(--red) 90%,black) }
+  .together { white-space:nowrap; display:inline-block }
+  .actions svg { color:var(--accent) }
+  .directory { display:grid; grid-template-columns:1fr 2.2fr; gap:3rem; padding:3rem 0; border-block:1px solid var(--rule) }
+  .directory h2 { font:400 2.1rem/1.2 var(--display); letter-spacing:.015em; filter:url(#print) }
+  .directory p { color:var(--muted); max-width:32ch; margin:1rem 0 1.25rem }
+  .directory p a { white-space:nowrap; color:var(--ink); text-decoration:underline; text-decoration-color:#595756 }
+  .directory p a:hover { color:var(--accent) }
+  .ways { display:grid; justify-items:start; gap:.45rem }
+  @media(max-width:62rem) {
+    .directory { grid-template-columns:1fr; gap:1.5rem }
+    .directory p { max-width:none; margin:.6rem 0 }
+    .hero p { max-width:42ch }
+  }
+  @media(max-width:46rem) {
+    .hero { display:flex; flex-direction:column-reverse; gap:1.25rem; padding:1.65rem 0 2.8rem; text-align:center }
+    .hero img { width:min(73%,305px) }
+    h1 { font-size:13vw }
+    .hero p { margin:1.3rem auto 1.7rem; text-wrap:balance }
+    .actions { justify-content:center; gap:.75rem }
+    .button { padding:0 clamp(.55rem,3vw,.9rem); gap:.6rem }
+    .directory { padding:2.4rem 0 }
+  }
+  @media(max-width:23rem){.button {font-size:.9rem; gap:.45rem}}
+</style>

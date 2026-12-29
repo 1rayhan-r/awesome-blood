@@ -1,0 +1,35 @@
+---
+import type { MarkdownHeading } from "astro";
+import Entries from "./Entries.astro";
+import ScoreDemo from "./ScoreDemo.astro";
+import ErrorSearch from "./ErrorSearch.astro";
+import { base, comparisons, guides, href, type ArticlePage } from "./site";
+
+type Props = { page: ArticlePage; headings: MarkdownHeading[] };
+const { page, headings } = Astro.props;
+const sections = headings.filter(heading => heading.depth === 2);
+---
+<div class="layout">
+  <nav aria-label="On this page">
+    <p class="label">On this page</p>
+    <ol>
+      {sections.map(({ slug, text }) => <li><a href={`#${slug}`}>{text}</a></li>)}
+      {page.resources.length > 0 && <li><a href="#resources">Related resources</a></li>}
+      {page.content.collection !== "documents" && <li><a href={base + "cheatsheet/"}>Cheatsheet →</a></li>}
+      <li><a href={href(guides)}>All guides →</a></li>
+      <li><a href={href(comparisons)}>Comparisons →</a></li>
+    </ol>
+  </nav>
+  <div>
+    {page.content.id === "webassembly" && <ScoreDemo />}
+    {page.content.id === "compiler-errors" && <ErrorSearch />}
+    <article class="prose"><slot /></article>
+    {page.resources.length > 0 && <section class="band" aria-labelledby="resources">
+      <h2 id="resources">Related resources</h2>
+      <Entries group={{entries:page.resources}} />
+    </section>}
+  </div>
+</div>
+<style>
+  h2 { margin-bottom:1.25rem }
+</style>

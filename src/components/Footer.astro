@@ -1,0 +1,32 @@
+---
+import { badges, badgeStyles, base, github, href } from "../site";
+---
+<footer>
+  <div class="wrap">
+    <div class="badges">
+      <span>Building with Blood? <a href={href(badges)}>Get a README badge ↗</a></span>
+      <div>
+        {badgeStyles.map(({ name, file, width }) => (
+          <a href={href(badges)}><img src={href(badges) + file} alt={`Written in Blood · ${name} badge`} width={width} height="20" /></a>
+        ))}
+      </div>
+    </div>
+    <nav aria-label="Footer">
+      <a href={base + "privacy/"}>Privacy</a>
+      <a href="https://blood-lang.org/">Website</a>
+      <a href={github}>GitHub</a>
+      <a href="https://discord.gg/blood-lang">Discord</a>
+      <a href={base + "llms.txt"}>llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<style>
+  footer { margin-top:clamp(4rem,8vw,8rem); border-top: 1px solid var(--rule); color:var(--muted); font-size:.94rem }
+  .badges, .badges div, nav { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
+  .badges { justify-content:space-between; padding:2rem 0; border-bottom:1px solid var(--rule) }
+  .badges img { display:block }
+  .badges img:hover { transform: translateY(-2px) }
+  nav { padding:2rem 0 3rem; gap:.9rem 2rem }
+  nav a { color:#b4b1ad }
+  nav a:hover { color:white }
+</style>

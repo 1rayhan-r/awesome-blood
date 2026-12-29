@@ -1,0 +1,119 @@
+---
+import { base, byType, directory, explorer, guides, href } from "../site";
+import Star from "./Star.astro";
+
+const active = (path: string) => Astro.url.pathname.startsWith(base + path + "/") ? "page" : undefined;
+---
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href={base}><img src={base + "favicon.svg"} width="46" height="46" alt="" />Awesome Blood</a>
+    <button class="menu" aria-expanded="false" aria-controls="primary" hidden>Menu</button>
+    <nav id="primary" aria-label="Main">
+      <a href={base + "playground/"} aria-current={active("playground")}>Playground</a>
+      <div class="directory">
+        <a class="directory-link" href={href(directory)} aria-current={active("written-in-blood")} aria-expanded="false" aria-controls="directory-links">
+          Written in Blood
+          <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </a>
+        <div class="drop" id="directory-links">
+          <a href={href(directory)+"official-resources/"}>Official resources</a>
+          <a href={href(directory)+"getting-started/"}>Getting started</a>
+          <a href={href(directory)}>Browse by topic</a>
+          <a href={href(byType)}>Browse by type</a>
+          <a href={href(guides)}>Guides by task</a>
+          <a href={href(directory)+"#categories"}>README sections</a>
+          <a href={href(explorer)}>All repositories <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href={base + "cheatsheet/"} aria-current={active("cheatsheet")}>Cheatsheet</a>
+      <a href={base + "stats/"} aria-current={active("stats")}>Stats</a>
+      <Star />
+    </nav>
+  </div>
+</header>
+<script>
+  const header = document.querySelector<HTMLElement>(".site-head")!;
+  const menu = header.querySelector("button")!;
+  const dropdown = header.querySelector<HTMLElement>(".directory")!;
+  const trigger = dropdown.querySelector<HTMLAnchorElement>(".directory-link")!;
+  const links = dropdown.querySelector<HTMLElement>(".drop")!;
+  const expand = (open: boolean) => trigger.setAttribute("aria-expanded", String(open));
+  const toggle = (open: boolean) => {
+    menu.setAttribute("aria-expanded", String(open));
+    if (!open) expand(false);
+  };
+  menu.hidden = false;
+  menu.addEventListener("click", () => toggle(menu.getAttribute("aria-expanded") !== "true"));
+  dropdown.addEventListener("pointerenter", e => {
+    if (e.pointerType === "mouse") expand(true);
+  });
+  dropdown.addEventListener("pointerleave", e => {
+    if (e.pointerType === "mouse" && !links.contains(document.activeElement)) expand(false);
+  });
+  trigger.addEventListener("focus", () => {
+    if (trigger.matches(":focus-visible")) expand(true);
+  });
+  trigger.addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown") return;
+    e.preventDefault();
+    expand(true);
+    links.querySelector("a")!.focus();
+  });
+  // On touchscreens the first tap reveals the links and the next follows the URL.
+  let firstTap = false;
+  trigger.addEventListener("pointerdown", e => {
+    firstTap = e.pointerType === "touch" && trigger.getAttribute("aria-expanded") === "false";
+  });
+  trigger.addEventListener("click", e => {
+    if (!firstTap || !e.detail) return;
+    e.preventDefault();
+    firstTap = false;
+    expand(true);
+  });
+  function dismiss(e: Event) {
+    if (!header.contains(e.target as Node)) toggle(false);
+    else if (!dropdown.contains(e.target as Node)) expand(false);
+  }
+  document.addEventListener("click", dismiss);
+  document.addEventListener("focusin", dismiss);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (trigger.getAttribute("aria-expanded") === "true") {
+      if (links.contains(document.activeElement)) trigger.focus();
+      expand(false);
+    } else if (menu.getAttribute("aria-expanded") === "true") {
+      toggle(false);
+      menu.focus();
+    }
+  });
+</script>
+<style>
+  .site-head { position: relative; z-index: 3; border-bottom: 1px solid var(--rule) }
+  .head-row, nav, .brand, .directory-link { display: flex; align-items: center }
+  .head-row { min-height: 88px; justify-content: space-between; gap: 1.5rem }
+  .brand { color: #fff; font-size: 1.2rem; font-weight: 700; white-space: nowrap; gap: 4px; margin-left: -9px }
+  .brand:hover, nav a:hover { text-decoration: none }
+  nav { gap: clamp(18px, 2.8vw, 44px) }
+  nav a { color: #d6d5d3 }
+  nav a:hover, nav a[aria-current], .directory-link[aria-expanded=true] { color: var(--accent) }
+  .directory { position:relative }
+  .directory-link { gap:8px; padding:10px 0 }
+  .directory-link[aria-expanded=true] svg { transform:rotate(180deg) }
+  .directory-link[aria-expanded=false] + .drop { display:none }
+  .drop { position:absolute; top:100%; left:-20px; background:var(--field); box-shadow:0 12px 40px #000b; padding:8px; border: 1px solid var(--rule); min-width: 17rem }
+  .drop a { display: flex; justify-content: space-between; gap: 1rem; padding: 9px 12px }
+  .drop a:hover { background:#211b1b }
+  .drop a:last-child { border-top: 1px solid var(--rule); color: var(--accent); margin-top: 4px; padding-top: 12px }
+  .menu { display:none }
+  @media(max-width: 65rem) {
+    .head-row { flex-wrap:wrap; min-height: 70px; gap: 0 }
+    .menu { display:block; font:inherit; background:none; color:var(--ink); border:1px solid var(--rule); padding:6px 12px }
+    .menu::after { content: " +"; color:var(--accent) }
+    .menu[aria-expanded=true]::after { content:" −" }
+    .menu[aria-expanded=false]:not([hidden]) + nav { display:none }
+    nav { width:100%; align-items:start; gap: 1.1rem; flex-direction:column; padding:1.5rem 0 }
+    .directory { width:100% }
+    .directory-link { width:fit-content; padding:0 }
+    .drop { position:static; margin-top:1rem; min-width:0; box-shadow:none }
+  }
+</style>

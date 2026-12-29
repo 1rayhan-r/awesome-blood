@@ -1,0 +1,15 @@
+---
+import RepositoryExplorer from "../../../../components/RepositoryExplorer.astro";
+import { repositoryPages } from "../../../../repository-pages";
+import { explorer, projects, type Page } from "../../../../site";
+
+export function getStaticPaths() {
+  return repositoryPages(explorer, projects.length).map((page, index) => ({
+    params: { page: String(index + 2) },
+    props: { page, current: index + 2 },
+  }));
+}
+
+type Props = { page: Page; current: number };
+---
+<RepositoryExplorer {...Astro.props} />

@@ -1,0 +1,21 @@
+---
+import { entriesOf } from "./list";
+import { categories, categoryHref, primary } from "./site";
+type Props = { mainOnly?: boolean };
+const { mainOnly = false } = Astro.props;
+const items = mainOnly ? categories.filter(c => primary.includes(c.slug)) : categories;
+---
+<ul class="categories">
+  {items.map(c => (
+    <li><a href={categoryHref(c)}>
+      <span>{c.title}</span><small>{entriesOf(c).length}</small><span aria-hidden="true">→</span>
+    </a></li>
+  ))}
+</ul>
+<style>
+  .categories { padding:0; list-style:none }
+  a { display:flex; align-items:center; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--rule); color:var(--ink); font-size:1.07rem }
+  small { font-size:.87rem; color:var(--muted); margin-left:auto }
+  a span:last-child { color:var(--accent) }
+  a:hover { color:var(--accent); text-decoration:none; border-color:var(--red) }
+</style>

@@ -1,0 +1,14 @@
+---
+import Categories from "../Categories.astro";
+import Layout from "../Layout.astro";
+import { base } from "../site";
+---
+<Layout title="Page not found | Awesome Blood" description="This page does not exist on Awesome Blood.">
+  <main id="main">
+    <header class="masthead">
+      <h1>Page not found</h1>
+      <p class="lede">Choose a category or <a href={base}>go back to Awesome Blood</a>.</p>
+    </header>
+    <Categories />
+  </main>
+</Layout>

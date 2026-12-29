@@ -1,0 +1,25 @@
+---
+import { type ArticlePage, href } from "../site";
+type Props = { items: ArticlePage[]; level?: "h2" | "h3" };
+const { items, level: Heading = "h3" } = Astro.props;
+---
+<ul class="reading">
+  {items.map(item => (
+    <li>
+      <a href={href(item)}>
+        <Heading>{item.heading} <span aria-hidden="true">→</span></Heading>
+        <p>{item.description}</p>
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .reading { list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 3.5rem }
+  li { border-top:1px solid var(--rule) }
+  a { display:block; padding:1.55rem 0 1.8rem; color:inherit }
+  a:hover { text-decoration:none }
+  h2, h3 { font:700 1.13rem/1.4 var(--mono); letter-spacing:normal; text-transform:none; display:flex; justify-content:space-between; gap:1rem }
+  a:hover :is(h2,h3), span { color:var(--accent) }
+  p { color:var(--muted); margin-top:.7rem; font-size:.96rem }
+  @media(max-width:46rem) { .reading { grid-template-columns:1fr } }
+</style>

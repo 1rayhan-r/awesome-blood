@@ -1,0 +1,211 @@
+---
+import Layout from "../Layout.astro";
+import { breadcrumbNode, pageNode } from "../jsonld";
+import { badges, badgeStyles, href, publicSite } from "../site";
+import { lastUpdated } from "../updated";
+
+const badgeBase = publicSite + badges.path;
+const page = {
+  ...pageNode("CollectionPage", badges, lastUpdated(...badges.sources)),
+  image: badgeStyles.map(({ file }) => badgeBase + file),
+};
+---
+
+<Layout page={badges} graph={[page, breadcrumbNode(badges)]}>
+  <header class="masthead">
+    <h1>Written in <span class="mark">Blood</span> badges</h1>
+    <p class="lede">Pick a style and paste the Markdown or HTML into your README. Any Blood project can use a badge.</p>
+  </header>
+
+  <main id="main">
+    <form id="picker" hidden data-host={publicSite} data-badges={badgeBase}>
+      <fieldset>
+        <legend>Choose a style</legend>
+        {badgeStyles.map(({ name, file }, index) => (
+          <label class="choice">
+            <input type="radio" name="design" value={file} checked={index === 0} />
+            {name}
+            <img src={href(badges) + file} alt="Written in Blood" />
+          </label>
+        ))}
+      </fieldset>
+
+      <section aria-labelledby="embed">
+        <h2 id="embed">Add to your README</h2>
+        <div class="formats" role="radiogroup" aria-label="Snippet format">
+          {["Markdown", "HTML"].map((format, index) => (
+            <label>
+              <input type="radio" name="format" value={format} checked={index === 0} />
+              {format}
+            </label>
+          ))}
+        </div>
+        <pre><code></code></pre>
+        <div class="actions">
+          <button class="button primary" type="button">Copy Markdown</button>
+          <a download href={href(badges) + badgeStyles[0].file}>Download SVG</a>
+          <span role="status"></span>
+        </div>
+        <label class="local">
+          <input type="checkbox" name="local" />
+          Keep the SVG in my repository
+        </label>
+        <p class="hint" id="local">Save <code></code> next to your README and commit both files. The badge links to the Blood website.</p>
+        <p class="hint" id="hosted">Awesome Blood hosts the SVG. Paste the snippet into your README to link back to the resource list.</p>
+      </section>
+    </form>
+
+    <noscript>
+      <p>Copy the Markdown for your preferred style into your README. Awesome Blood hosts the SVG.</p>
+      {badgeStyles.map(({ name, file }) => (
+        <section>
+          <h2>{name}</h2>
+          <a download href={href(badges) + file}><img src={href(badges) + file} alt={`Download the ${name} badge`} /></a>
+          <pre><code>{`[![Written in Blood](${badgeBase}${file})](${publicSite})`}</code></pre>
+        </section>
+      ))}
+    </noscript>
+  </main>
+
+  <script>
+    const picker = document.querySelector<HTMLFormElement>("#picker")!;
+    const snippet = picker.querySelector("pre code")!;
+    const copy = picker.querySelector("button")!;
+    const download = picker.querySelector("a")!;
+    const status = picker.querySelector('[role="status"]')!;
+    const localHint = picker.querySelector<HTMLElement>("#local")!;
+    const hostedHint = picker.querySelector<HTMLElement>("#hosted")!;
+
+    function update() {
+      const data = new FormData(picker);
+      const file = String(data.get("design"));
+      const format = data.get("format");
+      const local = data.has("local");
+      const link = local ? "https://blood-lang.org/" : picker.dataset.host!;
+      const src = local ? `./${file}` : picker.dataset.badges + file;
+      snippet.textContent = format === "Markdown"
+        ? `[![Written in Blood](${src})](${link})`
+        : `<a href="${link}"><img src="${src}" alt="Written in Blood"></a>`;
+      copy.textContent = `Copy ${format}`;
+      download.href = picker.querySelector<HTMLImageElement>(".choice input:checked ~ img")!.src;
+      localHint.querySelector("code")!.textContent = file;
+      localHint.hidden = !local;
+      hostedHint.hidden = local;
+      status.textContent = "";
+    }
+
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(snippet.textContent!);
+        status.textContent = "Copied!";
+      } catch {
+        window.getSelection()?.selectAllChildren(snippet);
+        status.textContent = "Copy the selected text manually.";
+      }
+    });
+    picker.addEventListener("change", update);
+    update();
+    picker.hidden = false;
+  </script>
+
+  <style>
+    main {
+      max-width: none;
+      padding-top: 2rem;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1fr);
+      gap: 2rem clamp(2rem, 6vw, 5rem);
+    }
+
+    fieldset {
+      min-width: 0;
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    legend, h2 {
+      margin: 0 0 1.25rem;
+      padding: 0;
+      font: 500 1.38rem/1.35 var(--cond);
+      text-transform: uppercase;
+      letter-spacing: .075em;
+    }
+
+    label, .actions, .formats {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.925rem;
+    }
+
+    input, label, button {
+      cursor: pointer;
+    }
+
+    input {
+      margin: 0;
+      accent-color: var(--accent);
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .choice {
+      padding: 0.85rem 1rem;
+      min-height: 3.75rem;
+      margin-bottom: 0.65rem;
+      border: 1px solid var(--rule);
+      background: var(--field);
+      font-weight: 500;
+    }
+
+    .choice:hover, .choice:has(:checked) {
+      border-color: var(--accent);
+    }
+
+    .choice:has(:checked) {
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .choice img {
+      margin-left: auto;
+      max-width: 55%;
+    }
+
+    .formats {
+      gap: 1.5rem;
+    }
+
+    pre {
+      margin: 1rem 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    .actions {
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+    }
+
+    .local {
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .hint, [role="status"] {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 48rem) {
+      form {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</Layout>

@@ -1,0 +1,55 @@
+---
+import { render } from "astro:content";
+import Guide from "../Guide.astro";
+import Layout from "../Layout.astro";
+import Playground from "../playground/Playground.astro";
+import { articleNode, breadcrumbNode, pageNode } from "../jsonld";
+import { type ArticlePage, articles, base, categories, categoryHref, comparisons, guides, href, url } from "../site";
+import { lastUpdated } from "../updated";
+
+export async function getStaticPaths() {
+  const articlesBySlug = (await articles()).map(page => ({ params:{slug:page.content.id}, props:{page} }));
+  const aliases = categories.map(category => ({ params:{slug:category.slug}, props:{redirect:categoryHref(category)} }));
+  aliases.push({ params:{slug:"cheat-sheet"}, props:{redirect:base + "cheatsheet/"} });
+  return [...articlesBySlug, ...aliases];
+}
+
+type Props = {page: ArticlePage} | {redirect: string};
+if ("redirect" in Astro.props) return Astro.redirect(Astro.props.redirect, 301);
+const { page } = Astro.props;
+const { content } = page;
+const { Content, headings } = await render(content);
+const parent = content.collection === "comparisons" ? comparisons : content.collection === "guides" ? guides : null;
+const updated = lastUpdated(...page.sources);
+const isArticle = content.id !== "playground" && content.id !== "privacy";
+const node = isArticle ? articleNode(page, updated) : {
+  ...pageNode("WebPage", page, updated),
+  mainEntity: content.id === "playground" ? {
+    "@type": "WebApplication", name: page.heading, url: url(page), description: page.description,
+    applicationCategory: "DeveloperApplication", operatingSystem: "Any",
+    browserRequirements: "JavaScript and WebAssembly", isAccessibleForFree: true,
+  } : undefined,
+};
+---
+<Layout page={page} graph={[node,breadcrumbNode(page,parent ? [parent] : [])]} articleModified={isArticle ? updated : undefined}>
+  <main id="main">
+    <header class:list={["masthead", { compact: content.id === "playground" }]}>
+      {parent && content.id !== "playground" && <p class="trail">
+        <a href={href(parent)}>← {content.collection === "comparisons" ? "Comparisons" : "Guides"}</a>
+      </p>}
+      <h1>{content.id === "playground" || content.id === "cheatsheet"
+        ? <><span class="mark">Blood</span>{page.heading.slice("Blood".length)}</>
+        : page.heading}</h1>
+      <p class="lede">{page.description}</p>
+    </header>
+    {content.id === "playground" && <Playground />}
+    <Guide page={page} headings={headings}><Content /></Guide>
+  </main>
+</Layout>
+<style>
+  .compact { padding:2.4rem 0 1.65rem }
+  @media(max-width:36rem) {
+    .compact { padding:1.7rem 0 1.1rem }
+    .compact .lede { font-size:.95rem; line-height:1.55; margin-top:.85rem }
+  }
+</style>

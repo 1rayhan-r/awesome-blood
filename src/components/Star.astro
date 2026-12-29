@@ -1,0 +1,156 @@
+---
+import { data, github, number } from "../site";
+const count = data.listStars;
+---
+<a class="star-link" href={github} aria-label={count === null ? "Star on GitHub" : `Star on GitHub, ${number(count)} stars`} target="_blank" rel="noopener noreferrer">
+  <span class="star-gem" aria-hidden="true">
+    <canvas hidden></canvas>
+<svg viewBox="0 0 100 100"><defs><linearGradient id="star-ruby" x2=".4" y2="1"><stop stop-color="#ff7c83"></stop><stop offset=".46" stop-color="#ff1739"></stop><stop offset="1" stop-color="#80031f"></stop></linearGradient></defs><g transform="rotate(7 50 50)" stroke-linejoin="round"><path fill="url(#star-ruby)" stroke="#ed2344" stroke-width="3" d="M50 19 59 39 81 41 64 56 69 78 50 67 31 78 36 56 19 41 41 39Z"></path><path fill="#860322" d="M50 19 59 39 50 51 81 41 64 56 50 51 69 78 50 67 50 51 31 78 36 56 50 51 19 41 41 39 50 51Z"></path><path fill="none" stroke="#ffddd4" stroke-width="2.3" stroke-linecap="round" d="M47 27 41 40 26 42"></path></g></svg>  </span>
+  Star on GitHub
+  {count !== null && <span class="star-count">{number(count)}</span>}
+</a>
+
+<style>
+  .star-link {
+    --gem: 1.5em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    white-space: nowrap;
+    gap: .7em;
+    padding: 0 1.15em 0 .95em;
+    border: 1px solid #343230;
+    background: #131211;
+    color: #eee;
+    transition: border-color .15s, color .15s;
+  }
+  .star-link:is(:hover, :focus-visible) { border-color: #5a5650; color: white; text-decoration: none }
+  .star-link:active { transform: translateY(1px) }
+  .star-gem { position: relative; flex: none; width: var(--gem); height: var(--gem); pointer-events: none }
+  .star-gem :is(canvas, svg) {
+    position: absolute; left: 50%; top: 50%; width: calc(var(--gem) * 1.55); height: calc(var(--gem) * 1.55);
+    transform: translate(-50%, -50%); filter: drop-shadow(0 1px 1px #000000b3);
+  }
+  canvas:not([hidden]) + svg { display: none }
+  .star-count {
+    align-self: stretch; display: inline-flex; align-items: center; margin-left: .3em; padding-left: 1.05em;
+    border-left: 1px solid #343230; color: #8a8a8a; font-variant-numeric: tabular-nums; transition: color .15s, border-color .15s;
+  }
+  .star-link:is(:hover, :focus-visible) .star-count { border-color: #5a5650; color: #ddd }
+  @media(max-width:415px) {
+    .star-link { gap:.55em; padding:0 .8em 0 .7em; font-size:clamp(12px,3.6vw,15px) }
+  }
+</style>
+<script>
+  import ruby from "./star.glsl?raw";
+  // Use Blood's ruby shader when WebGL is available. The static SVG is also its fallback.
+  function lightStar(link: HTMLAnchorElement) {
+    const canvas = link.querySelector("canvas")!;
+    const gl = canvas.getContext("webgl2");
+    if (!gl) return;
+    const program = gl.createProgram()!;
+    function attach(type: number, source: string) {
+      const shader = gl!.createShader(type)!;
+      gl!.shaderSource(shader, source);
+      gl!.compileShader(shader);
+      gl!.attachShader(program, shader);
+      gl!.deleteShader(shader);
+    }
+    attach(gl.VERTEX_SHADER, `#version 300 es
+      out vec2 v_uv;
+      void main() {
+        v_uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        gl_Position = vec4(v_uv * 2. - 1., 0., 1.);
+      }`);
+    attach(gl.FRAGMENT_SHADER, ruby);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+    const angles = gl.getUniformLocation(program, "angles");
+    const pose = gl.getUniformLocation(program, "pose");
+    const light = gl.getUniformLocation(program, "light");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    // Same damped motion, tilt, flip and ruby spray as Blood's hero star.
+    function spring(duration: number) {
+      const w = 2 * Math.PI / duration;
+      return {
+        value: 0, speed: 0,
+        advance(target: number, dt: number) {
+          const offset = this.value - target;
+          const k = this.speed + w * offset;
+          const decay = Math.exp(-w * dt);
+          this.value = target + (offset + k * dt) * decay;
+          this.speed = (this.speed - w * k * dt) * decay;
+          return this.value;
+        },
+      };
+    }
+    const pitch = spring(.32), yaw = spring(.53), twist = spring(.39), lift = spring(.25);
+    let frame = 0, last = 0, time = 0, flash = 1, spray = 1;
+    let x = 0, y = 0, flip = 0, roll = 0, hover = false, down = false;
+    const draw = (ms: number) => {
+      const still = reduced.matches;
+      const dt = still || !last ? 0 : Math.min(.05, (ms - last) / 1000);
+      last = ms;
+      time += dt;
+      spray = Math.min(1, spray + dt / .57);
+      flash = Math.min(1, flash + dt / .46);
+      const t = still ? 0 : time;
+      const shine = still ? 0 : Math.sin(flash * Math.PI);
+      const h = still ? 0 : lift.advance(down ? -1.2 : hover ? 1 : 0, dt);
+      gl.uniform3f(angles,
+        -.17 + .11 * Math.sin(t * 1.57) + (still ? 0 : pitch.advance(y * .38, dt)),
+        .19 + .18 * Math.sin(t * 1.23) + (still ? 0 : yaw.advance(flip + x * .46, dt)),
+        -.12 + .046 * Math.sin(t * 1.76) + (still ? 0 : twist.advance(roll + x * .14, dt)));
+      gl.uniform4f(pose, 0,
+        -.045 + .048 * Math.sin(t * 2.18) + .075 * h,
+        1 + .12 * h + .055 * shine + .013 * Math.sin(t * 2.18), 3.1 / canvas.width);
+      gl.uniform4f(light, t, h, shine, still ? 1 : spray);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      frame = still ? 0 : requestAnimationFrame(draw);
+    };
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      const size = canvas.parentElement!.getBoundingClientRect().width;
+      if (!size || link.getBoundingClientRect().bottom < 0 || gl.isContextLost()) return;
+      canvas.width = canvas.height = Math.round(size * 1.55 * Math.min(devicePixelRatio, 2));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      canvas.hidden = false;
+      last = 0;
+      draw(performance.now());
+    };
+    function enter() {
+      if (!hover && !reduced.matches && flip - yaw.value < .65) {
+        flip += Math.PI;
+        spray = 0;
+      }
+      hover = true;
+    }
+    function leave() {
+      hover = down = false;
+      x = y = 0;
+    }
+    link.addEventListener("pointerenter", enter);
+    link.addEventListener("pointermove", e => {
+      const rect = link.getBoundingClientRect();
+      x = 2 * (e.clientX - rect.left) / rect.width - 1;
+      y = 2 * (e.clientY - rect.top) / rect.height - 1;
+    });
+    link.addEventListener("pointerdown", () => { down = true; });
+    link.addEventListener("pointerup", () => { down = false; });
+    link.addEventListener("pointerleave", leave);
+    link.addEventListener("pointercancel", leave);
+    link.addEventListener("focus", enter);
+    link.addEventListener("blur", leave);
+    link.addEventListener("click", () => {
+      if (reduced.matches) return;
+      roll += 2 * Math.PI / 5;
+      lift.speed = 24;
+      spray = flash = 0;
+    });
+    canvas.addEventListener("webglcontextlost", () => { cancelAnimationFrame(frame); canvas.hidden = true; });
+    reduced.addEventListener("change", sync);
+    new IntersectionObserver(([entry]) => entry.isIntersecting ? sync() : cancelAnimationFrame(frame)).observe(link);
+  }
+  document.querySelectorAll<HTMLAnchorElement>(".star-link").forEach(lightStar);
+</script>

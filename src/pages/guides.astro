@@ -1,0 +1,67 @@
+---
+import Layout from "../Layout.astro";
+import ArticleList from "../components/ArticleList.astro";
+import BrowseModes from "../components/BrowseModes.astro";
+import { breadcrumbNode, pageNode } from "../jsonld";
+import { articles, comparisons, guides, href, taskPages, url } from "../site";
+import { lastUpdated } from "../updated";
+
+const tutorials = (await articles()).filter(item => item.content.collection === "guides");
+const collection = {
+  ...pageNode("CollectionPage", guides, lastUpdated(...guides.sources)),
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: [...taskPages, ...tutorials].map((page, i) => ({
+      "@type": "ListItem", position: i + 1, name: page.heading, url: url(page),
+    })),
+  },
+};
+---
+<Layout page={guides} graph={[collection, breadcrumbNode(guides)]}>
+  <main id="main">
+    <header class="masthead">
+      <nav class="trail" aria-label="Learn">
+        <a href={href(guides)} aria-current="page">Guides</a>
+        <span>/</span>
+        <a href={href(comparisons)}>Comparisons</a>
+      </nav>
+      <div class="heading">
+        <h1>{guides.heading}</h1>
+        <BrowseModes active="task" />
+      </div>
+      <p class="lede">{guides.description}</p>
+    </header>
+    <section class="band" id="tasks">
+      <div class="band-title">
+        <h2>Choose a task</h2>
+        <a href="#tutorials">Skip to tutorials ↓</a>
+      </div>
+      <ul class="tasks">
+        {taskPages.map(page => (
+          <li>
+            <a href={href(page)}>
+              <h3>{page.heading}<span aria-hidden="true">→</span></h3>
+              <p>{page.description}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section class="band" id="tutorials">
+      <div class="band-title"><h2>Step-by-step tutorials</h2></div>
+      <ArticleList items={tutorials} />
+    </section>
+  </main>
+</Layout>
+<style>
+  .trail a[aria-current] { color:var(--accent) }
+  .heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.2rem }
+  #tasks { padding-top:2.6rem }
+  .tasks { list-style:none; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+  .tasks a { display:block; height:100%; padding:1.2rem 1.4rem; border:1px solid var(--rule); background:var(--field); color:inherit }
+  .tasks a:hover { border-color:var(--accent); text-decoration:none }
+  .tasks h3 { display:flex; justify-content:space-between; gap:1rem; font-weight:700 }
+  .tasks a:hover h3, .tasks span { color:var(--accent) }
+  .tasks p { color:var(--muted); margin-top:.6rem; font-size:.95rem }
+  @media(max-width:46rem) { .tasks { grid-template-columns:1fr } }
+</style>

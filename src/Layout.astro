@@ -1,0 +1,83 @@
+---
+import "./styles/site.css";
+import Header from "./components/Header.astro";
+import Footer from "./components/Footer.astro";
+import { websiteNode } from "./jsonld";
+import { base, cardUrl, directory, list, type Page, url } from "./site";
+
+// Search engines index a page that passes `page`. They are told to skip one that does not, such as the 404 page.
+type Props = { page: Page; graph: object[]; articleModified?: Date } | { title: string; description: string };
+
+const props = Astro.props;
+const page = "page" in props ? props.page : undefined;
+const { title, description } = "page" in props ? props.page : props;
+const modified = "page" in props ? props.articleModified : undefined;
+const imageAlt = page?.sharedCard ? directory.title : title;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [websiteNode, ...("page" in props ? props.graph : [])],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={base + "fonts/openmono-kinky-400.woff2"} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={base + "fonts/anton.woff2"} as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" href={base + "llms.txt"} type="text/plain" />
+    <meta name="theme-color" content="#090909" />
+    {
+      page ? (
+        <>
+          <link rel="canonical" href={url(page)} />
+          <meta property="og:type" content={modified ? "article" : "website"} />
+          {modified && <meta property="article:modified_time" content={modified.toISOString()} />}
+          <meta property="og:site_name" content={list.title} />
+          <meta property="og:locale" content="en_US" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={url(page)} />
+          <meta property="og:image" content={cardUrl(page)} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={imageAlt} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={cardUrl(page)} />
+          <meta name="twitter:image:alt" content={imageAlt} />
+          <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")} />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <svg class="filters" aria-hidden="true" width="0" height="0">
+      <filter id="print" x="-4%" y="-8%" width="108%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency=".085 .11" numOctaves="3" seed="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.55" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+    <Header />
+    <div class="wrap"><slot /></div>
+    <Footer />
+    <script>
+      // Wide code samples and tables need keyboard access to horizontal scrolling.
+      const scrollers = new ResizeObserver(items => {
+        for (const { target } of items) {
+          if (target.scrollWidth > target.clientWidth) target.setAttribute("tabindex", "0");
+          else target.removeAttribute("tabindex");
+        }
+      });
+      document.querySelectorAll(".prose pre, .prose table").forEach(el => scrollers.observe(el));
+    </script>
+  </body>
+</html>

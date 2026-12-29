@@ -1,0 +1,11 @@
+---
+import Directory from "../../../components/Directory.astro";
+import { topicPages } from "../../../site";
+import type { Topic } from "../../../classify";
+
+export function getStaticPaths() {
+  return topicPages.map(({topic}) => ({params:{topic}, props:{topic}}));
+}
+type Props = {topic:Topic};
+---
+<Directory topic={Astro.props.topic} />

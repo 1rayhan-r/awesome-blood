@@ -1,0 +1,25 @@
+---
+import { byType, directory, guides, href } from "../site";
+type Props = {active:"topic" | "type" | "task"};
+const { active } = Astro.props;
+const items = [
+  ["topic", "Topic", href(directory)],
+  ["type", "Type", href(byType)],
+  ["task", "Task", href(guides)],
+];
+---
+<nav aria-label="Browse by">
+  {items.map(([id,label,link],i) =>
+    <a href={link} data-mode-link={id} aria-current={active === id ? "page" : undefined}><small aria-hidden="true">0{i+1}</small>{label}</a>
+  )}
+</nav>
+<style>
+  nav { display:flex; border:1px solid #47403e; width:fit-content; flex-shrink:0 }
+  a { color:var(--ink); min-height:46px; padding:0 1.15rem; display:flex; align-items:center; gap:.6rem; justify-content:center }
+  a+a { border-left:1px solid #47403e }
+  a:hover { background:#221719; text-decoration:none; color:var(--accent) }
+  a[aria-current] { color:#fff; background:#b81c33 }
+  small { font-size:.75rem; color:#d5c6c6 }
+  a[aria-current] small { color:#fff }
+  @media(max-width:35rem) { nav{width:100%} a{flex:1; padding:0; gap:.4rem;font-size:.95rem} }
+</style>

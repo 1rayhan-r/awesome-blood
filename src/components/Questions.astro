@@ -1,0 +1,48 @@
+---
+import { getEntry } from "astro:content";
+import GithubSlugger from "github-slugger";
+import { toHtml } from "hast-util-to-html";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toHast } from "mdast-util-to-hast";
+import { toString } from "mdast-util-to-string";
+
+const section = await getEntry("sections", "questions");
+if (!section?.body) throw new Error("Missing homepage questions.");
+const slugger = new GithubSlugger();
+const questions: { id: string; question: string; answer: string }[] = [];
+for (const node of fromMarkdown(section.body).children) {
+  if (node.type === "heading") {
+    const question = toString(node);
+    questions.push({ id: slugger.slug(question), question, answer: "" });
+  } else {
+    const item = questions.at(-1);
+    if (!item) throw new Error("Begin src/sections/questions.md with a question heading.");
+    item.answer += toHtml(toHast(node));
+  }
+}
+---
+<div class="band-title"><h2>{section.data.heading}</h2></div>
+{questions.map(({id, question, answer}) => (
+  <details>
+    <summary id={id}>{question}</summary>
+    <div class="prose" set:html={answer} />
+  </details>
+))}
+<script>
+  function reveal() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.parentElement instanceof HTMLDetailsElement) target.parentElement.open = true;
+  }
+  reveal();
+  addEventListener("hashchange", reveal);
+</script>
+<style>
+  details { border-top:1px solid var(--rule) }
+  details:last-child { border-bottom:1px solid var(--rule) }
+  summary { display:flex; justify-content:space-between; gap:1rem; padding:1.25rem 0; list-style:none; font-size:1.07rem }
+  summary::-webkit-details-marker { display:none }
+  summary::after { content:"+"; color:var(--accent); font-size:1.2rem }
+  details[open] summary::after { content:"−" }
+  summary:hover { color:var(--accent) }
+  .prose { padding-bottom:.6rem }
+</style>

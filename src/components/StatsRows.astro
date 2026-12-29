@@ -1,0 +1,15 @@
+---
+import { date, href, number, type Project } from "../site";
+import type { RepoStats } from "../stats";
+
+// Keep scoped style attributes off the thousands of individual table cells.
+type Props = { rows: { page: Project; repo?: RepoStats }[] };
+const { rows } = Astro.props;
+---
+{rows.map(({page,repo}) => (
+  <tr data-key={page.key.toLowerCase()} data-name={page.entry.name.toLowerCase()}>
+    <th scope="row"><a href={href(page)}>{page.key}</a></th>
+    {[repo?.stars,repo?.forks,repo?.source?.files,repo?.source?.lines].map(n => <td data-value={n ?? ""}>{n == null ? "—": number(n)}</td>)}
+    <td data-value={repo ? Date.parse(repo.pushed) : ""}>{repo ? date(repo.pushed) : "—"}</td>
+  </tr>
+))}

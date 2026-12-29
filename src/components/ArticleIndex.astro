@@ -1,0 +1,39 @@
+---
+import Layout from "../Layout.astro";
+import ArticleList from "./ArticleList.astro";
+import { breadcrumbNode, pageNode } from "../jsonld";
+import { articles, comparisons, guides, href, url } from "../site";
+import { lastUpdated } from "../updated";
+
+type Props = { collection: "guides" | "comparisons" };
+const { collection } = Astro.props;
+const page = collection === "guides" ? guides : comparisons;
+const items = (await articles()).filter(item => item.content.collection === collection);
+const graph = {
+  ...pageNode("CollectionPage", page, lastUpdated(...page.sources)),
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem", position: index + 1, name: item.heading, url: url(item),
+    })),
+  },
+};
+---
+<Layout page={page} graph={[graph, breadcrumbNode(page)]}>
+  <main id="main">
+    <header class="masthead">
+      <nav class="trail" aria-label="Learn">
+        <a href={href(guides)} aria-current={page === guides ? "page" : undefined}>Guides</a>
+        <span>/</span>
+        <a href={href(comparisons)} aria-current={page === comparisons ? "page" : undefined}>Comparisons</a>
+      </nav>
+      <h1>{page === comparisons ? <>Compare <span class="mark">Blood</span></> : page.heading}</h1>
+      <p class="lede">{page.description}</p>
+    </header>
+    <ArticleList items={items} level="h2" />
+  </main>
+</Layout>
+<style>
+  .masthead { border-bottom:0 }
+  .trail a[aria-current] { color:var(--accent) }
+</style>
