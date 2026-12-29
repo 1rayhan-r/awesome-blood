@@ -86,7 +86,7 @@ The [collector](scripts/refresh-stats.ts) requests GitHub metadata in batches an
 
 Stats count physical lines in `.blood` files, including comments and blank lines. Shared files count in every repository that contains them.
 
-The Pages workflow sets `SITE_URL` to the URL from GitHub Pages. Other builds default to `https://awesome-blood.com/`. For a project site, set `SITE_URL` to its full public URL including the project path.
+The Pages workflow sets `SITE_URL` to `https://awesome-blood.com/` for the build and the pre-upload checks. The custom domain serves the site from the root. If you deploy a fork under a project path, change `SITE_URL` in the workflow to the full public URL including that path.
 
 ## Written in Blood badges
 
