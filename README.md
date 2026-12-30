@@ -1326,6 +1326,7 @@ The `pkg/` links point to Blood’s own packages. [Blood Bank](https://bloodbank
 - [Blood ADB client](https://github.com/milesegan/blood-adb-client) - Send commands to Android devices over ADB.
 - [blood-esp](https://github.com/nskier/blood-esp) - Build bare-metal Blood programs for the ESP32-C6 and interact with its peripherals.
 - [BloodySDR](https://github.com/theMadCatter/BloodySDR) - Select radio frequencies on a live RTL-SDR spectrum plot.
+- [emblooded](https://github.com/unownone/emblooded) - Draw touchscreen pages and buttons in Blood, preview them on a Mac, and flash named demos to a Waveshare ESP32-S3.
 - [Etch](https://github.com/OneNoted/blood-etch) - Describe a circuit board in text, check track spacing and export the layout to KiCad.
 - [Farad](https://github.com/OneNoted/blood-farad) - Plot voltages and frequency responses from a text description of an analog circuit.
 - [keyloom](https://github.com/WillCraig/keyloom) - Customize ZMK keymaps from a Mac or Linux desktop.
